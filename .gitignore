@@ -1,0 +1,11 @@
+# Dependencias
+node_modules/
+
+# Artefactos de compilación (electron-builder)
+dist/
+release/
+
+# Logs y temporales
+*.log
+.DS_Store
+Thumbs.db

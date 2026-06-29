@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusFlow 🍅 — Pomodoro + Tareas</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --panel: #16213e;
+    --accent: #e94560;
+    --accent-soft: #ff6b81;
+    --break: #2ecc71;
+    --text: #eaeaea;
+    --muted: #8a8aa0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: radial-gradient(circle at top, #24243e, var(--bg));
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px;
+    gap: 24px;
+  }
+
+  /* Barra de título de la app de escritorio (oculta en navegador normal) */
+  #titlebar {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0; height: 36px;
+    -webkit-app-region: drag; user-select: none;
+    align-items: center; padding: 0 6px 0 14px;
+    background: rgba(15, 24, 48, 0.7); backdrop-filter: blur(6px);
+    z-index: 100;
+  }
+  body.is-app #titlebar { display: flex; }
+  body.is-app { padding-top: 52px; }
+  #titlebar .tb-title { font-size: 0.8rem; color: var(--muted); flex: 1; letter-spacing: 0.5px; display: flex; align-items: center; }
+  #titlebar .tb-logo { width: 20px; height: 20px; border-radius: 50%; background: #fff; margin-right: 8px; }
+  #titlebar button {
+    -webkit-app-region: no-drag;
+    width: 30px; height: 26px; border: none; border-radius: 7px; margin-left: 4px;
+    background: transparent; color: var(--muted); cursor: pointer; font-size: 0.9rem;
+    display: grid; place-items: center; transition: 0.15s;
+  }
+  #titlebar button:hover { background: #2a2a4a; color: var(--text); }
+  #pinBtn.pinned { color: var(--accent); }
+  #closeBtn:hover { background: var(--accent); color: #fff; }
+  h1 { font-size: 1.8rem; letter-spacing: 1px; text-align: center; }
+  h1 .sub { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 4px; }
+
+  .brand { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .brand-logo {
+    width: 104px; height: 104px; border-radius: 50%; background: #fff;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.45); padding: 2px;
+  }
+
+  .card {
+    background: var(--panel);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    width: 100%;
+    max-width: 420px;
+  }
+
+  /* Timer */
+  .modes { display: flex; gap: 8px; justify-content: center; margin-bottom: 20px; }
+  .modes button {
+    flex: 1; padding: 10px; border: none; border-radius: 12px;
+    background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 0.85rem; font-weight: 600; transition: 0.2s;
+  }
+  .modes button.active { background: var(--accent); color: #fff; }
+  .modes button.active.break { background: var(--break); }
+
+  .clock {
+    font-size: 5rem; font-weight: 700; text-align: center;
+    font-variant-numeric: tabular-nums; margin: 8px 0 20px;
+  }
+  .controls { display: flex; gap: 12px; justify-content: center; }
+  .controls button {
+    padding: 12px 28px; border: none; border-radius: 14px;
+    font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.15s;
+  }
+  #startPause { background: var(--accent); color: #fff; flex: 2; }
+  #startPause:hover { background: var(--accent-soft); }
+  #reset { background: #2a2a4a; color: var(--text); flex: 1; }
+  #reset:hover { background: #3a3a5a; }
+
+  .stat { text-align: center; margin-top: 18px; color: var(--muted); font-size: 0.9rem; }
+  .stat strong { color: var(--accent-soft); font-size: 1.1rem; }
+
+  /* Tasks */
+  .task-input { display: flex; gap: 8px; margin-bottom: 16px; }
+  .task-input input {
+    flex: 1; padding: 12px; border-radius: 12px; border: 1px solid #2a2a4a;
+    background: #0f1830; color: var(--text); font-size: 0.95rem;
+  }
+  .task-input input:focus { outline: none; border-color: var(--accent); }
+  .task-input button {
+    padding: 0 18px; border: none; border-radius: 12px; background: var(--accent);
+    color: #fff; font-size: 1.4rem; cursor: pointer;
+  }
+  ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  li {
+    display: flex; align-items: center; gap: 10px; padding: 12px;
+    background: #0f1830; border-radius: 12px; transition: 0.2s;
+  }
+  li.done span { text-decoration: line-through; color: var(--muted); }
+  li .check {
+    width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--muted);
+    cursor: pointer; flex-shrink: 0; display: grid; place-items: center; font-size: 0.8rem;
+  }
+  li.done .check { background: var(--break); border-color: var(--break); }
+  li span { flex: 1; word-break: break-word; }
+  li .del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; }
+  li .del:hover { color: var(--accent); }
+  .empty { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 12px; }
+
+  .hint { color: var(--muted); font-size: 0.75rem; text-align: center; }
+</style>
+</head>
+<body>
+  <div id="titlebar">
+    <span class="tb-title"><img class="tb-logo" src="logo.svg" alt="">FocusFlow</span>
+    <button id="pinBtn" title="Fijar siempre encima">📌</button>
+    <button id="minBtn" title="Minimizar">—</button>
+    <button id="closeBtn" title="Cerrar">✕</button>
+  </div>
+
+  <div class="brand">
+    <img class="brand-logo" src="logo.svg" alt="Fleet Manager">
+    <h1>FocusFlow 🍅<span class="sub">por Fleet Manager · Concéntrate. Descansa. Repite.</span></h1>
+  </div>
+
+  <div class="card">
+    <div class="modes">
+      <button data-mode="focus" class="active" data-min="25">Enfoque</button>
+      <button data-mode="short" data-min="5">Descanso</button>
+      <button data-mode="long" data-min="15">Largo</button>
+    </div>
+    <div class="clock" id="clock">25:00</div>
+    <div class="controls">
+      <button id="startPause">Iniciar</button>
+      <button id="reset">Reiniciar</button>
+    </div>
+    <div class="stat">Enfoques completados hoy: <strong id="count">0</strong></div>
+  </div>
+
+  <div class="card">
+    <div class="task-input">
+      <input id="taskInput" type="text" placeholder="¿En qué vas a trabajar?" maxlength="120">
+      <button id="addTask">+</button>
+    </div>
+    <ul id="taskList"></ul>
+    <p class="hint">Tus tareas y enfoques se guardan en este navegador.</p>
+  </div>
+
+<script>
+(() => {
+  // ---------- Timer ----------
+  const MODES = { focus: 25, short: 5, long: 15 };
+  let mode = 'focus';
+  let remaining = MODES[mode] * 60;
+  let timerId = null;
+  let running = false;
+
+  const clockEl = document.getElementById('clock');
+  const startPauseBtn = document.getElementById('startPause');
+  const resetBtn = document.getElementById('reset');
+  const countEl = document.getElementById('count');
+  const modeBtns = document.querySelectorAll('.modes button');
+
+  // Daily focus count (resets each day)
+  const todayKey = 'ff-count-' + new Date().toDateString();
+  let count = parseInt(localStorage.getItem(todayKey) || '0', 10);
+  countEl.textContent = count;
+
+  function fmt(s) {
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const sec = String(s % 60).padStart(2, '0');
+    return `${m}:${sec}`;
+  }
+  function render() {
+    clockEl.textContent = fmt(remaining);
+    document.title = (running ? '▶ ' : '') + fmt(remaining) + ' — FocusFlow';
+  }
+  function setMode(newMode) {
+    mode = newMode;
+    pause();
+    remaining = MODES[mode] * 60;
+    modeBtns.forEach(b => {
+      const active = b.dataset.mode === mode;
+      b.classList.toggle('active', active);
+      b.classList.toggle('break', active && mode !== 'focus');
+    });
+    render();
+  }
+  function tick() {
+    remaining--;
+    if (remaining <= 0) {
+      pause();
+      remaining = 0;
+      render();
+      finishSession();
+      return;
+    }
+    render();
+  }
+  function start() {
+    running = true;
+    startPauseBtn.textContent = 'Pausar';
+    timerId = setInterval(tick, 1000);
+  }
+  function pause() {
+    running = false;
+    startPauseBtn.textContent = 'Iniciar';
+    clearInterval(timerId);
+    render();
+  }
+  function finishSession() {
+    beep();
+    if (mode === 'focus') {
+      count++;
+      localStorage.setItem(todayKey, count);
+      countEl.textContent = count;
+      setMode(count % 4 === 0 ? 'long' : 'short'); // descanso largo cada 4
+    } else {
+      setMode('focus');
+    }
+  }
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 660; o.type = 'sine';
+      g.gain.setValueAtTime(0.001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+      o.start(); o.stop(ctx.currentTime + 1.2);
+    } catch (e) { /* navegador sin audio */ }
+  }
+
+  startPauseBtn.addEventListener('click', () => running ? pause() : start());
+  resetBtn.addEventListener('click', () => { pause(); remaining = MODES[mode] * 60; render(); });
+  modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  render();
+
+  // ---------- Tasks ----------
+  const taskInput = document.getElementById('taskInput');
+  const addBtn = document.getElementById('addTask');
+  const list = document.getElementById('taskList');
+  let tasks = JSON.parse(localStorage.getItem('ff-tasks') || '[]');
+
+  function saveTasks() { localStorage.setItem('ff-tasks', JSON.stringify(tasks)); }
+  function renderTasks() {
+    list.innerHTML = '';
+    if (tasks.length === 0) {
+      list.innerHTML = '<li class="empty">No hay tareas todavía. ¡Agrega una! ✍️</li>';
+      return;
+    }
+    tasks.forEach((t, i) => {
+      const li = document.createElement('li');
+      if (t.done) li.classList.add('done');
+      li.innerHTML = `
+        <div class="check">${t.done ? '✓' : ''}</div>
+        <span></span>
+        <button class="del" title="Eliminar">✕</button>`;
+      li.querySelector('span').textContent = t.text;
+      li.querySelector('.check').addEventListener('click', () => {
+        tasks[i].done = !tasks[i].done; saveTasks(); renderTasks();
+      });
+      li.querySelector('.del').addEventListener('click', () => {
+        tasks.splice(i, 1); saveTasks(); renderTasks();
+      });
+      list.appendChild(li);
+    });
+  }
+  function addTask() {
+    const text = taskInput.value.trim();
+    if (!text) return;
+    tasks.push({ text, done: false });
+    taskInput.value = '';
+    saveTasks(); renderTasks();
+  }
+  addBtn.addEventListener('click', addTask);
+  taskInput.addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+  renderTasks();
+
+  // ---------- Integración con app de escritorio (Electron) ----------
+  if (window.focusflow) {
+    document.body.classList.add('is-app');
+    const pinBtn = document.getElementById('pinBtn');
+    document.getElementById('minBtn').addEventListener('click', () => window.focusflow.minimize());
+    document.getElementById('closeBtn').addEventListener('click', () => window.focusflow.close());
+    pinBtn.addEventListener('click', async () => {
+      const pinned = await window.focusflow.togglePin();
+      pinBtn.classList.toggle('pinned', pinned);
+      pinBtn.title = pinned ? 'Fijada encima (clic para soltar)' : 'Fijar siempre encima';
+    });
+    // Estado inicial: fijada encima
+    window.focusflow.isPinned().then(p => pinBtn.classList.toggle('pinned', p));
+  }
+})();
+</script>
+</body>
+</html>

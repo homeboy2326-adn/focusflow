@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <!-- Fondo circular blanco con aro dorado -->
+  <circle cx="540" cy="540" r="500" fill="#ffffff"/>
+  <circle cx="540" cy="540" r="500" fill="none" stroke="#E0A20C" stroke-width="14"/>
+
+  <!-- Barras escalonadas (naranja -> dorado -> tostado -> crema) -->
+  <g>
+    <rect x="108" y="436" width="290" height="44" rx="3" fill="#E0890A"/>
+    <rect x="108" y="494" width="290" height="44" rx="3" fill="#E3B505"/>
+    <rect x="108" y="552" width="290" height="44" rx="3" fill="#DCBE93"/>
+    <rect x="108" y="610" width="290" height="44" rx="3" fill="#ECDDBB"/>
+  </g>
+
+  <!-- Texto -->
+  <g fill="#DBA600" font-family="'Arial Black','Arial',sans-serif" font-weight="900">
+    <text x="430" y="520" font-size="112" letter-spacing="2">FLEET</text>
+    <!-- MANAGER con un pin en lugar de la 'A' central -->
+    <text x="430" y="660" font-size="112" letter-spacing="2">MAN</text>
+    <text x="760" y="660" font-size="112" letter-spacing="2">GER</text>
+  </g>
+
+  <!-- Pin (marcador de mapa) que sustituye a la 'A' -->
+  <g transform="translate(708,572)">
+    <path d="M32 0 C14 0 0 14 0 32 C0 56 32 92 32 92 C32 92 64 56 64 32 C64 14 50 0 32 0 Z" fill="#DBA600"/>
+    <circle cx="32" cy="31" r="16" fill="#ffffff"/>
+    <circle cx="32" cy="31" r="6.5" fill="#DBA600"/>
+  </g>
+</svg>
